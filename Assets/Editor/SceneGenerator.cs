@@ -9,7 +9,7 @@ namespace WarHeroes.EditorTools
     {
         public const string ScenePath = "Assets/Scenes/Main.unity";
 
-        [MenuItem("战火英雄/1. 生成主场景")]
+        [MenuItem("溯流之烬/1. 生成主场景")]
         public static void GenerateScene()
         {
             if (!Directory.Exists("Assets/Scenes")) Directory.CreateDirectory("Assets/Scenes");
@@ -25,7 +25,7 @@ namespace WarHeroes.EditorTools
                 new EditorBuildSettingsScene(ScenePath, true)
             };
 
-            PlayerSettings.productName = "战火英雄";
+            PlayerSettings.productName = "溯流之烬";
             PlayerSettings.companyName = "第15组";
             PlayerSettings.defaultScreenWidth = 1920;
             PlayerSettings.defaultScreenHeight = 1080;
@@ -40,7 +40,7 @@ namespace WarHeroes.EditorTools
             Debug.Log("[WarHeroes] 主场景已生成: " + ScenePath);
         }
 
-        [MenuItem("战火英雄/2. 打包 Windows 版本")]
+        [MenuItem("溯流之烬/2. 打包 Windows 版本")]
         public static void BuildWindows()
         {
             GenerateScene();

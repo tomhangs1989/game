@@ -194,6 +194,9 @@ namespace WarHeroes
             var c = gameObject.AddComponent<BoxCollider2D>();
             c.size = platSize;
 
+            // 标记为可站立地面：否则玩家踩在移动平台上时落地检测失败，会跳不起来
+            gameObject.AddComponent<GroundMarker>();
+
             transform.position = a;
         }
 

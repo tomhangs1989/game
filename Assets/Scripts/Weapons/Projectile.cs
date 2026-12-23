@@ -36,7 +36,8 @@ namespace WarHeroes
         {
             transform.position = pos;
             velocity = dir.normalized * speed;
-            damage = dmg;
+            // 敌方弹丸统一按难度系数加成，玩家武器不受影响
+            damage = t == Team.Enemy ? dmg * EnemyTuning.Damage : dmg;
             life = lifeTime;
             team = t;
             color = c;

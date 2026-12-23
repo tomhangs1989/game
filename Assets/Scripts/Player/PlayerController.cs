@@ -248,6 +248,9 @@ namespace WarHeroes
             if (cam == null) return;
 
             Vector3 screen = Input.mousePosition;
+            // 鼠标坐标按当前渲染分辨率钳制，防止分辨率切换瞬间坐标越界导致瞄准跳变
+            screen.x = Mathf.Clamp(screen.x, 0f, Mathf.Max(1f, Screen.width - 1f));
+            screen.y = Mathf.Clamp(screen.y, 0f, Mathf.Max(1f, Screen.height - 1f));
             Vector3 world = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 10f));
             Vector2 origin = (Vector2)transform.position + new Vector2(0f, Crouching ? 0.5f : 1.0f);
             Vector2 d = new Vector2(world.x - origin.x, world.y - origin.y);

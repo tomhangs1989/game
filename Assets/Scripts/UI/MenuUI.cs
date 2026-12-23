@@ -496,7 +496,8 @@ namespace WarHeroes
 
         private void OnToggleFullscreen()
         {
-            Screen.fullScreen = !Screen.fullScreen;
+            // 统一走无边框全屏，避免独占全屏切换后鼠标坐标与渲染分辨率不一致
+            GameManager.ApplyDisplayMode(!Screen.fullScreen);
             Sfx.PlayUi();
             RefreshSettingsValues();
         }

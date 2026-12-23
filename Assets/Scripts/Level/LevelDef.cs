@@ -33,14 +33,17 @@ namespace WarHeroes
     {
         public float x, y, w, h;
         public bool oneWay;
+        /// <summary>低矮通道（管道），渲染成吊挂结构而不是地砖。</summary>
+        public bool vent;
 
-        public Block(float x, float y, float w, float h, bool oneWay)
+        public Block(float x, float y, float w, float h, bool oneWay, bool vent = false)
         {
             this.x = x;
             this.y = y;
             this.w = w;
             this.h = h;
             this.oneWay = oneWay;
+            this.vent = vent;
         }
     }
 
@@ -284,9 +287,10 @@ namespace WarHeroes
         }
 
         /// <summary>低矮通道：上方压到 3.2，必须按住 S 下蹲才能通过。</summary>
+        /// <summary>低矮通道：底面 3.2，与地面净空 1.2 米，站着过不去，必须按 S 下蹲。</summary>
         public void Vent(float x, float w)
         {
-            blocks.Add(new Block(x, 3.2f, w, 2f, false));
+            blocks.Add(new Block(x, 3.2f, w, 1.6f, false, true));
         }
 
         /// <summary>移动平台 / 升降台：从 (x,y) 起沿竖直或水平方向往返 dist。</summary>

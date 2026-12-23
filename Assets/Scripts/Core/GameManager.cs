@@ -37,14 +37,39 @@ namespace WarHeroes
         private Transform worldRoot;
         private LevelDef currentLevel;
         private int checkpointIndex;
+
+        /// <summary>每关可用生命数。</summary>
+        public const int LivesPerLevel = 2;
+
+        /// <summary>当前剩余生命；归零时本关从头开始。</summary>
+        public int Lives { get; private set; }
         private Vector3 respawnPos;
         private bool levelCompleting;
+
+        /// <summary>无边框全屏铺满桌面真实分辨率；窗口模式也不超过桌面可用区域。</summary>
+        public static void ApplyDisplayMode(bool full)
+        {
+#if !UNITY_EDITOR
+            int w = Mathf.Max(640, Display.main.systemWidth);
+            int h = Mathf.Max(360, Display.main.systemHeight);
+            if (full)
+                Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+            else
+                Screen.SetResolution(Mathf.RoundToInt(w * 0.72f), Mathf.RoundToInt(h * 0.72f),
+                    FullScreenMode.Windowed);
+#endif
+        }
 
         void Awake()
         {
             I = this;
             Application.targetFrameRate = 60;
             QualitySettings.vSyncCount = 1;
+
+            // 显示模式必须在启动时校正：工程默认窗口 1920x1080，
+            // 若显示器更小或系统缩放大于 100%，窗口会超出桌面，鼠标坐标只覆盖一部分，
+            // 表现就是"准星只能滑到半屏、上面点不到"。
+            ApplyDisplayMode(Screen.fullScreen);
             SaveSystem.Load();
 
             EnsureEventSystem();
@@ -120,6 +145,7 @@ namespace WarHeroes
             CurrentObjective = def.objective;
             LevelBounds = def.Bounds;
             levelCompleting = false;
+            Lives = LivesPerLevel;
             Time.timeScale = 1f;
             if (Dialogue != null) Dialogue.Stop();
 
@@ -313,7 +339,20 @@ namespace WarHeroes
         private IEnumerator RespawnRoutine()
         {
             State = GameState.Respawn;
-            Hud.ShowCenterText("等待复活…", 1.6f);
+            Lives = Mathf.Max(0, Lives - 1);
+
+            if (Lives <= 0)
+            {
+                // 生命耗尽：本关从头开始（回关卡起点、生命重置）
+                Hud.ShowCenterText("生命耗尽 · 本关从头开始", 2f);
+                yield return new WaitForSecondsRealtime(2f);
+                Time.timeScale = 1f;
+                State = GameState.Playing;
+                RestartLevel();
+                yield break;
+            }
+
+            Hud.ShowCenterText("等待复活… 剩余生命 " + Lives, 1.6f);
             yield return new WaitForSecondsRealtime(1.6f);
             if (Player == null) yield break;
             if (ProjectileManager.I != null) ProjectileManager.I.ClearAll();

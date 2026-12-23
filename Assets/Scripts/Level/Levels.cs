@@ -43,7 +43,8 @@ namespace WarHeroes
 
             l.Ground(0f, 40f);
             l.Ground(44f, 52f);
-            l.Vent(24f, 4f);
+            l.Vent(24f, 11f);     // 长管道：补给压在管道下，要蹲着钻过去拿
+            l.Vent(86f, 4f);      // 终点前的最后一道低头路
             l.Laser(36f, 3.2f, 0f);
 
             l.Plat(10f, 4.2f, 4f);
@@ -85,6 +86,7 @@ namespace WarHeroes
             l.Ground(58f, 20f);
             l.Ground(84f, 28f);
             l.Vent(20f, 4f);
+            l.Vent(58f, 4f);      // 讯炮射界下的爬行段
             l.Laser(50f, 3.2f, 0.6f);
 
             l.Mover(78f, 4.0f, 2.2f, false, 6f, 1.6f);
@@ -129,6 +131,8 @@ namespace WarHeroes
             l.Ground(56f, 26f);
             l.Ground(86f, 38f);
             l.Vent(24f, 4f);
+            l.Vent(70f, 5f);      // 涡团活动区里的爬行段
+            l.Vent(86f, 5f);      // 弹药补给压在管道下
             l.Laser(44f, 3.2f, 1.1f);
             l.Mover(47.5f, 2.6f, 2.4f, true, 3.6f, 1.4f);
 
@@ -178,6 +182,10 @@ namespace WarHeroes
             l.Plat(10f, 4.6f, 7f);
             l.Plat(55f, 4.6f, 6f);
             l.Plat(26f, 6.4f, 8f);
+
+            // 机房管道夹层：必须低头穿过，正面硬冲会被卡住
+            l.Vent(36f, 4f);
+            l.Vent(48f, 5f);
 
             l.Checkpoint(5f, 2.05f);
 

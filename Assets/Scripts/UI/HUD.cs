@@ -226,7 +226,8 @@ namespace WarHeroes
             }
 
             levelText.text = gm.LevelName;
-            statsText.text = "得分 " + gm.Score + "     击破 " + gm.Kills + " / " + gm.EnemiesTotal;
+            statsText.text = "得分 " + gm.Score + "     击破 " + gm.Kills + " / " + gm.EnemiesTotal +
+                             "     命 " + gm.Lives;
 
             // 元枢主核：只显示名称与阶段，没有血条
             var boss = BossArcZero.I;

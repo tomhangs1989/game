@@ -15,6 +15,15 @@ namespace WarHeroes
         Linked     // 枢卫联核
     }
 
+    /// <summary>全局难度系数：只作用于敌人，玩家武器与伤害不受影响。</summary>
+    public static class EnemyTuning
+    {
+        /// <summary>敌人血量倍率。</summary>
+        public const float Health = 1.25f;
+        /// <summary>敌人伤害（弹丸与接触）倍率。</summary>
+        public const float Damage = 1.3f;
+    }
+
     /// <summary>敌人基类：负责受伤、死亡、接触伤害与通用更新。</summary>
     public abstract class EnemyBase : MonoBehaviour
     {
@@ -40,10 +49,10 @@ namespace WarHeroes
             health = GetComponent<Health>();
             if (health == null) health = gameObject.AddComponent<Health>();
             sr = GetComponent<SpriteRenderer>();
-            health.Setup(hp);
+            health.Setup(hp * EnemyTuning.Health);
             health.Died += OnHealthDied;
             scoreValue = score;
-            contactDamage = contact;
+            contactDamage = contact * EnemyTuning.Damage;
         }
 
         private void OnHealthDied(Health h)

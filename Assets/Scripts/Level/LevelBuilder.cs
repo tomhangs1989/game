@@ -66,15 +66,25 @@ namespace WarHeroes
                 {
                     go.AddComponent<GroundMarker>();
 
-                    var edge = new GameObject("Edge");
-                    edge.transform.SetParent(go.transform, false);
-                    edge.transform.localPosition = new Vector3(0f, b.h * 0.5f - 0.08f, 0f);
-                    var esr = edge.AddComponent<SpriteRenderer>();
-                    esr.sprite = ProcArt.GroundEdge();
-                    esr.drawMode = SpriteDrawMode.Tiled;
-                    esr.tileMode = SpriteTileMode.Continuous;
-                    esr.size = new Vector2(b.w, 0.16f);
-                    esr.sortingOrder = Order.Terrain + 1;
+                    if (b.vent)
+                    {
+                        // 低矮管道：冷色金属 + 两端吊架，避免看起来像悬空的一截地砖
+                        sr.color = new Color(0.30f, 0.40f, 0.50f, 1f);
+                        AddVentHanger(go.transform, -b.w * 0.5f + 0.18f, b.h * 0.5f);
+                        AddVentHanger(go.transform, b.w * 0.5f - 0.18f, b.h * 0.5f);
+                    }
+                    else
+                    {
+                        var edge = new GameObject("Edge");
+                        edge.transform.SetParent(go.transform, false);
+                        edge.transform.localPosition = new Vector3(0f, b.h * 0.5f - 0.08f, 0f);
+                        var esr = edge.AddComponent<SpriteRenderer>();
+                        esr.sprite = ProcArt.GroundEdge();
+                        esr.drawMode = SpriteDrawMode.Tiled;
+                        esr.tileMode = SpriteTileMode.Continuous;
+                        esr.size = new Vector2(b.w, 0.16f);
+                        esr.sortingOrder = Order.Terrain + 1;
+                    }
                 }
             }
 
@@ -89,6 +99,19 @@ namespace WarHeroes
                 wc.size = new Vector2(1.8f, 72f);
                 wall.AddComponent<GroundMarker>();
             }
+        }
+
+        /// <summary>管道的吊杆装饰（只有渲染，没有碰撞）。</summary>
+        private static void AddVentHanger(Transform parent, float localX, float topY)
+        {
+            var rod = new GameObject("Hanger");
+            rod.transform.SetParent(parent, false);
+            rod.transform.localPosition = new Vector3(localX, topY + 1.8f, 0f);
+            rod.transform.localScale = new Vector3(0.08f, 3.6f, 1f);
+            var rsr = rod.AddComponent<SpriteRenderer>();
+            rsr.sprite = ProcArt.White;
+            rsr.color = new Color(0.26f, 0.34f, 0.44f, 1f);
+            rsr.sortingOrder = Order.Terrain - 1;
         }
 
         private static void CreateCheckpoint(Vector2 pos, int index, Transform root)
