@@ -15,6 +15,12 @@ namespace WarHeroes
         public bool screenShake = true;
         public int ending = -1;
         public int unlockedMask = 1;
+        /// <summary>记忆碎片：每关 3 个，bit = 关卡 * 3 + 序号。</summary>
+        public int shardMask;
+        /// <summary>难度：0 简单 / 1 标准 / 2 硬核。</summary>
+        public int difficulty = 1;
+        /// <summary>所选特工：0 观隅 / 1 织 / 2 断章 / 3 流萤。</summary>
+        public int character;
     }
 
     public static class SaveSystem

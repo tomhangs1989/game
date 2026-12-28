@@ -30,6 +30,8 @@ namespace WarHeroes
         public float max = 100f;
         public float Current { get; private set; }
         public bool invulnerable;
+        /// <summary>护盾：优先于生命承受伤害（力场护盾等技能）。</summary>
+        public float shield;
 
         public event System.Action<Health, float, Vector2> Damaged;
         public event System.Action<Health> Died;
@@ -52,6 +54,7 @@ namespace WarHeroes
         {
             max = maxHp;
             Current = maxHp;
+            shield = 0f;
         }
 
         public void SetRenderers(Color baseCol)
@@ -62,6 +65,17 @@ namespace WarHeroes
         public void TakeDamage(float amount, Vector2 point)
         {
             if (!Alive || invulnerable || amount <= 0f) return;
+
+            // 护盾先吃伤害：被完全吸收时不算受击，也不触发受伤反馈
+            if (shield > 0f)
+            {
+                float absorbed = Mathf.Min(shield, amount);
+                shield -= absorbed;
+                amount -= absorbed;
+                flashTimer = 0.09f;
+                if (amount <= 0f) return;
+            }
+
             Current = Mathf.Max(0f, Current - amount);
             flashTimer = 0.09f;
             if (Damaged != null) Damaged(this, amount, point);

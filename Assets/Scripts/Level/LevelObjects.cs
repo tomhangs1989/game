@@ -71,8 +71,8 @@ namespace WarHeroes
             if (p.Dead) return;
             if (Mathf.Abs(p.transform.position.x - transform.position.x) < 1.4f && !p.Dead)
             {
-                used = true;
-                GameManager.I.OnGoalReached();
+                // 守将未击破、关卡未结算时返回 false，玩家离开再回来仍能触发
+                if (GameManager.I.OnGoalReached()) used = true;
             }
         }
     }
@@ -137,6 +137,10 @@ namespace WarHeroes
             {
                 if (p != null) p.health.Heal(45f);
                 GameManager.I.Hud.Toast("维修包：生命值 +45");
+            }
+            else if (kind == PickupKind.Shard)
+            {
+                GameManager.I.CollectShard(weaponIndex);
             }
             else
             {

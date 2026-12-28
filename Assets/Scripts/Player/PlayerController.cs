@@ -11,6 +11,7 @@ namespace WarHeroes
         public SpriteRenderer bodySr;
         public Transform gunT;
         public SpriteRenderer gunSr;
+        public SpriteRenderer glowSr;
         public Health health;
         public PlayerCombat combat;
 
@@ -32,6 +33,8 @@ namespace WarHeroes
         private float bobT;
         private float recoil;
         private float slowTimer;
+        private float speedBuff;
+        private float speedBuffTimer;
         private Collider2D groundCol;
         private Vector3 bodyBasePos;
         private SpriteRenderer[] allRenderers;
@@ -98,6 +101,7 @@ namespace WarHeroes
             pc.bodySr = bodySr;
             pc.gunT = gunGo.transform;
             pc.gunSr = gunSr;
+            pc.glowSr = glowSr;
             pc.health = hp;
             pc.bodyBasePos = bodyGo.transform.localPosition;
             pc.allRenderers = go.GetComponentsInChildren<SpriteRenderer>();
@@ -125,6 +129,7 @@ namespace WarHeroes
         {
             invuln = 0.9f;
             health.invulnerable = true;
+            if (GameManager.I != null) GameManager.I.RegisterPlayerHit();
             Sfx.PlayHurt();
             Fx.Burst(point, new Color(1f, 0.4f, 0.35f, 1f), 8, 4f, 0.35f, 0.22f);
             if (CameraRig.I != null) CameraRig.I.Shake(0.3f);
@@ -172,6 +177,11 @@ namespace WarHeroes
 
             if (jumpBuffer > 0f) jumpBuffer -= dt;
             if (slowTimer > 0f) slowTimer -= dt;
+            if (speedBuffTimer > 0f)
+            {
+                speedBuffTimer -= dt;
+                if (speedBuffTimer <= 0f) speedBuff = 0f;
+            }
             if (invuln > 0f)
             {
                 invuln -= dt;
@@ -332,6 +342,61 @@ namespace WarHeroes
             slowTimer = Mathf.Max(slowTimer, duration);
         }
 
+        /// <summary>清除减速（短距跃迁等位移技能用）。</summary>
+        public void ClearSlow()
+        {
+            slowTimer = 0f;
+        }
+
+        /// <summary>临时加速：bonus 为比例（0.4 = +40%）。</summary>
+        public void AddSpeedBuff(float bonus, float duration)
+        {
+            speedBuff = Mathf.Max(speedBuff, bonus);
+            speedBuffTimer = Mathf.Max(speedBuffTimer, duration);
+        }
+
+        /// <summary>按角色主色调整机体光晕，让四名特工在场景里一眼可辨。</summary>
+        public void SetAccent(Color c)
+        {
+            if (glowSr != null) glowSr.color = new Color(c.r, c.g, c.b, 0.26f);
+        }
+
+        /// <summary>进入无敌状态（闪烁提示由 Update 里的 invuln 处理）。</summary>
+        public void SetInvuln(float duration)
+        {
+            if (duration <= 0f) return;
+            invuln = Mathf.Max(invuln, duration);
+            if (health != null) health.invulnerable = true;
+        }
+
+        /// <summary>
+        /// 位移冲刺：沿 dir 移动 distance，途中遇到实心地形就提前停下，不会穿墙。
+        /// </summary>
+        public void Dash(Vector2 dir, float distance, float invulnTime)
+        {
+            if (Dead || distance <= 0f) return;
+            Vector2 d = dir.sqrMagnitude > 0.0001f ? dir.normalized : new Vector2(Facing, 0f);
+
+            Vector2 start = (Vector2)transform.position + new Vector2(0f, 0.75f);
+            float allowed = distance;
+            var hits = Physics2D.RaycastAll(start, d, distance);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var c = hits[i].collider;
+                if (c == null || c == box || c.isTrigger) continue;
+                if (c.GetComponent<GroundMarker>() != null || c.GetComponent<OneWayPlatform>() != null)
+                    allowed = Mathf.Min(allowed, Mathf.Max(0f, hits[i].distance - 0.45f));
+            }
+
+            Vector3 delta = (Vector3)(d * allowed);
+            transform.position += delta;
+            body.position = transform.position;
+            body.velocity = new Vector2(d.x * 5f, Mathf.Min(body.velocity.y, 1f));
+
+            if (invulnTime > 0f) SetInvuln(invulnTime);
+            Fx.Burst(transform.position + Vector3.up * 0.75f, new Color(0.6f, 0.95f, 1f, 0.9f), 8, 4f, 0.3f, 0.2f);
+        }
+
         private bool CheckGround(out Collider2D col)
         {
             Vector2 center = (Vector2)transform.position + new Vector2(0f, 0.07f);
@@ -344,6 +409,7 @@ namespace WarHeroes
             bool canAct = InputEnabled && GameManager.I != null && GameManager.I.InputActive;
             float h = canAct ? InputMap.Horizontal : 0f;
             float speed = Crouching ? crouchSpeed : moveSpeed;
+            speed *= 1f + speedBuff;
             if (slowTimer > 0f) speed *= 0.6f;
             float target = h * speed;
             float accel = Grounded ? 70f : 34f;

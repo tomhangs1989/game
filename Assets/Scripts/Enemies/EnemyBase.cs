@@ -19,9 +19,29 @@ namespace WarHeroes
     public static class EnemyTuning
     {
         /// <summary>敌人血量倍率。</summary>
-        public const float Health = 1.25f;
+        public static float Health = 1.25f;
         /// <summary>敌人伤害（弹丸与接触）倍率。</summary>
-        public const float Damage = 1.3f;
+        public static float Damage = 1.3f;
+
+        /// <summary>设置难度：0 简单 / 1 标准 / 2 硬核。</summary>
+        public static void SetDifficulty(int level)
+        {
+            switch (level)
+            {
+                case 0:
+                    Health = 0.85f;
+                    Damage = 0.8f;
+                    break;
+                case 2:
+                    Health = 1.65f;
+                    Damage = 1.75f;
+                    break;
+                default:
+                    Health = 1.25f;
+                    Damage = 1.3f;
+                    break;
+            }
+        }
     }
 
     /// <summary>敌人基类：负责受伤、死亡、接触伤害与通用更新。</summary>
@@ -38,6 +58,26 @@ namespace WarHeroes
         protected PlayerController player;
         protected float animT;
         protected float contactCooldown;
+
+        private float stunTimer;
+        private Vector2 knockVel;
+
+        public bool Stunned { get { return stunTimer > 0f; } }
+
+        /// <summary>被控制技能命中：暂停思考、攻击与接触伤害。</summary>
+        public void Stun(float duration)
+        {
+            if (Dead || duration <= 0f) return;
+            stunTimer = Mathf.Max(stunTimer, duration);
+        }
+
+        /// <summary>击退：给一段惯性速度，同时短暂定身。</summary>
+        public void Push(Vector2 velocity, float duration)
+        {
+            if (Dead) return;
+            knockVel = velocity;
+            stunTimer = Mathf.Max(stunTimer, duration);
+        }
 
         public static PlayerController ActivePlayer
         {
@@ -71,6 +111,18 @@ namespace WarHeroes
 
             bool active = GameManager.I == null || GameManager.I.InputActive;
             if (!active) return;
+
+            // 定身：只处理击退惯性，不思考也不造成接触伤害
+            if (stunTimer > 0f)
+            {
+                stunTimer -= dt;
+                if (knockVel.sqrMagnitude > 0.01f)
+                {
+                    transform.position += (Vector3)(knockVel * dt);
+                    knockVel = Vector2.Lerp(knockVel, Vector2.zero, dt * 3.2f);
+                }
+                return;
+            }
 
             Think(dt);
             ApplyContactDamage(dt);
@@ -278,5 +330,20 @@ namespace WarHeroes
             fillT.localScale = new Vector3(Width * r, 0.11f, 1f);
             fillT.localPosition = new Vector3(-Width * (1f - r) * 0.5f, 0f, -0.02f);
         }
+    }
+
+    /// <summary>精英守将标记：专属名字条，击破前关卡通道不开启。</summary>
+    public class EliteBoss : MonoBehaviour
+    {
+        public EnemyBase enemy;
+        public string displayName = "精英守将";
+
+        public void Setup(EnemyBase owner, string name)
+        {
+            enemy = owner;
+            displayName = name;
+        }
+
+        public bool Alive { get { return enemy != null && !enemy.Dead; } }
     }
 }

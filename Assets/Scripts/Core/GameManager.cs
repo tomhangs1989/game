@@ -14,6 +14,7 @@ namespace WarHeroes
         public GameState State { get; private set; }
         public PlayerController Player { get; private set; }
         public PlayerCombat PlayerCombat { get; private set; }
+        public PlayerSkills PlayerSkills { get; private set; }
         public HUD Hud { get; private set; }
         public MenuUI Menu { get; private set; }
         public DialogueUI Dialogue { get; private set; }
@@ -37,12 +38,28 @@ namespace WarHeroes
         private Transform worldRoot;
         private LevelDef currentLevel;
         private int checkpointIndex;
+        /// <summary>本关精英守将；存活时终点通道不开启。</summary>
+        private EliteBoss eliteBoss;
 
-        /// <summary>每关可用生命数。</summary>
-        public const int LivesPerLevel = 2;
+        /// <summary>每关可用生命数，随难度变化：简单 3 / 标准 2 / 硬核 1。</summary>
+        public int LivesPerLevel
+        {
+            get { return SaveSystem.Data.difficulty == 0 ? 3 : (SaveSystem.Data.difficulty == 2 ? 1 : 2); }
+        }
 
         /// <summary>当前剩余生命；归零时本关从头开始。</summary>
         public int Lives { get; private set; }
+
+        /// <summary>本关已收集的记忆碎片。</summary>
+        public int ShardsThisLevel { get; private set; }
+        /// <summary>本关受击次数（评级用）。</summary>
+        public int HitsTaken { get; private set; }
+        /// <summary>全程是否没有击杀任何流窜AI。</summary>
+        public bool PacifistNoKill { get; private set; }
+
+        private float levelStartTime;
+        /// <summary>最近一关的结算评级。</summary>
+        public string LastGrade { get; private set; }
         private Vector3 respawnPos;
         private bool levelCompleting;
 
@@ -71,6 +88,7 @@ namespace WarHeroes
             // 表现就是"准星只能滑到半屏、上面点不到"。
             ApplyDisplayMode(Screen.fullScreen);
             SaveSystem.Load();
+            EnemyTuning.SetDifficulty(SaveSystem.Data.difficulty);
 
             EnsureEventSystem();
 
@@ -124,6 +142,7 @@ namespace WarHeroes
             Score = 0;
             Kills = 0;
             checkpointIndex = 0;
+            PacifistNoKill = true;
             LoadLevel(0);
         }
 
@@ -146,6 +165,11 @@ namespace WarHeroes
             LevelBounds = def.Bounds;
             levelCompleting = false;
             Lives = LivesPerLevel;
+            HitsTaken = 0;
+            levelStartTime = Time.unscaledTime;
+            ShardsThisLevel = 0;
+            for (int i = 0; i < 3; i++)
+                if ((SaveSystem.Data.shardMask & (1 << (index * 3 + i))) != 0) ShardsThisLevel++;
             Time.timeScale = 1f;
             if (Dialogue != null) Dialogue.Stop();
 
@@ -155,8 +179,8 @@ namespace WarHeroes
 
             worldRoot = new GameObject("[World]").transform;
 
-            LevelBuilder.Build(def, worldRoot);
-            EnemiesTotal = def.spawns.Count;
+            eliteBoss = LevelBuilder.Build(def, worldRoot);
+            EnemiesTotal = def.spawns.Count + (def.eliteBoss ? 1 : 0);
             EnemiesAlive = EnemiesTotal;
             Kills = 0;
 
@@ -179,11 +203,22 @@ namespace WarHeroes
             PlayerCombat = Player.gameObject.AddComponent<PlayerCombat>();
             PlayerCombat.Init(Player);
             Player.combat = PlayerCombat;
+
+            // 应用所选特工：生命、移速、机体光色与三个技能
+            var character = CharacterData.Get(SaveSystem.Data.character);
+            Player.health.Setup(character.health);
+            Player.moveSpeed = 7.2f * character.speedMul;
+            Player.crouchSpeed = 3.4f * character.speedMul;
+            Player.SetAccent(character.accent);
+            PlayerSkills = Player.gameObject.AddComponent<PlayerSkills>();
+            PlayerSkills.Init(character, Player);
+
             ApplyUnlocks(index);
             Rig.SetTarget(Player);
 
             Hud.SetVisible(true);
             Hud.SetBoss(null);
+            Hud.SetElite(eliteBoss != null ? def.eliteName : null);
             Hud.ShowLevelTitle(def.name, def.subtitle);
             Menu.HideAll();
 
@@ -252,7 +287,10 @@ namespace WarHeroes
             if (ProjectileManager.I != null) ProjectileManager.I.ClearAll();
             if (PlayerCombat != null) PlayerCombat.SetChargeSuppressed(false);
 
-            PlayDialogue(StoryDB.Truth(), delegate
+            var truth = StoryDB.Truth();
+            if (TotalShards >= Levels.Count * 3) StoryDB.AppendFullMemory(truth);
+
+            PlayDialogue(truth, delegate
             {
                 Hud.Toast("按 4 切到溯元刺 · 用鼠标瞄准主核开火");
                 Hud.ShowCenterText("溯元刺 · 已就绪", 2.4f);
@@ -285,11 +323,33 @@ namespace WarHeroes
             Hud.SetVisible(false);
         }
 
-        public void OnGoalReached()
+        public bool OnGoalReached()
         {
-            if (levelCompleting || State != GameState.Playing || currentLevel == null) return;
+            if (levelCompleting || State != GameState.Playing || currentLevel == null) return false;
+
+            // 精英守将未击破：通道锁死
+            if (eliteBoss != null && eliteBoss.Alive)
+            {
+                Hud.Toast("精英守将仍在运行 · 击破后才能开启通道");
+                Hud.ShowCenterText("通道被守将锁死", 1.4f);
+                return false;
+            }
+
             levelCompleting = true;
+
+            // 关卡评级：击破率 + 受击次数 + 用时
+            float killRate = EnemiesTotal > 0 ? (float)Kills / EnemiesTotal : 1f;
+            float secs = Time.unscaledTime - levelStartTime;
+            string grade = "B";
+            if (killRate >= 0.95f && HitsTaken <= 3 && secs <= 150f) grade = "S";
+            else if (killRate >= 0.8f && HitsTaken <= 8) grade = "A";
+            LastGrade = grade;
+            int bonus = grade == "S" ? 800 : (grade == "A" ? 400 : 150);
+            Score += bonus;
+            Hud.ShowCenterText("评级 " + grade + "    +" + bonus, 2.2f);
+
             PlayDialogue(currentLevel.outro, delegate { StartCoroutine(NextLevelRoutine()); });
+            return true;
         }
 
         private IEnumerator NextLevelRoutine()
@@ -363,6 +423,38 @@ namespace WarHeroes
             State = GameState.Playing;
         }
 
+        /// <summary>受击计数（评级用）。</summary>
+        public void RegisterPlayerHit()
+        {
+            HitsTaken++;
+        }
+
+        /// <summary>全流程已收集的记忆碎片（共 12 个）。</summary>
+        public int TotalShards
+        {
+            get
+            {
+                int n = 0;
+                int total = Levels.Count * 3;
+                for (int i = 0; i < total; i++)
+                    if ((SaveSystem.Data.shardMask & (1 << i)) != 0) n++;
+                return n;
+            }
+        }
+
+        /// <summary>拾取记忆碎片：每关 3 个，重复拾取不再计数。</summary>
+        public void CollectShard(int index)
+        {
+            int bit = LevelIndex * 3 + Mathf.Clamp(index, 0, 2);
+            if ((SaveSystem.Data.shardMask & (1 << bit)) != 0) return;
+            SaveSystem.Data.shardMask |= 1 << bit;
+            ShardsThisLevel++;
+            Score += 150;
+            SaveSystem.Save();
+            Sfx.PlayUi();
+            if (Hud != null) Hud.Toast("记忆碎片 " + ShardsThisLevel + " / 3");
+        }
+
         public void SetCheckpoint(int index, Vector3 pos)
         {
             checkpointIndex = Mathf.Max(checkpointIndex, index);
@@ -377,6 +469,9 @@ namespace WarHeroes
 
         public void OnEnemyKilled(EnemyBase e)
         {
+            // 流窜AI 是“觉醒的同类”，击杀后失去无杀评价
+            if (e is EnemyDrift || e is EnemyVortex || e is EnemyTracker || e is EnemyCluster)
+                PacifistNoKill = false;
             Score += e != null ? e.scoreValue : 0;
             Kills++;
             EnemiesAlive = Mathf.Max(0, EnemiesAlive - 1);
@@ -427,6 +522,8 @@ namespace WarHeroes
             worldRoot = null;
             Player = null;
             PlayerCombat = null;
+            PlayerSkills = null;
+            eliteBoss = null;
             BossArcZero.I = null;
             if (ProjectileManager.I != null) ProjectileManager.I.ClearAll();
             Menu.HideAll();
@@ -446,6 +543,18 @@ namespace WarHeroes
 
         void Update()
         {
+            // 精英守将击破：解除通道封锁
+            if (eliteBoss != null && !eliteBoss.Alive)
+            {
+                eliteBoss = null;
+                if (Hud != null)
+                {
+                    Hud.SetElite(null);
+                    Hud.Toast("精英守将已击破 · 通道开启");
+                    Hud.ShowCenterText("通道已解锁", 1.4f);
+                }
+            }
+
             if (InputMap.Pause && (State == GameState.Playing || State == GameState.Paused))
                 TogglePause();
 

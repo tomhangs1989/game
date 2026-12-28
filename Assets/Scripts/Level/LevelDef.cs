@@ -47,7 +47,7 @@ namespace WarHeroes
         }
     }
 
-    public enum PickupKind { Weapon, Health, Ammo }
+    public enum PickupKind { Weapon, Health, Ammo, Shard }
 
     public class PickupDef
     {
@@ -141,6 +141,12 @@ namespace WarHeroes
 
         public bool boss;
         public Vector2 bossPos;
+
+        /// <summary>精英守将：前三关各一只，击破后通道才开启。</summary>
+        public bool eliteBoss;
+        public EnemyType eliteType;
+        public Vector2 elitePos;
+        public string eliteName = "";
 
         /// <summary>核心区域：溯元刺只能在这里调出。</summary>
         public bool coreArea;
@@ -330,6 +336,15 @@ namespace WarHeroes
             hazards.Add(new HazardDef(x, topY, w));
         }
 
+        /// <summary>记忆碎片：每关 3 个，收集进度写入存档。</summary>
+        public void MemoryShard(float x, float y)
+        {
+            int idx = 0;
+            for (int i = 0; i < pickups.Count; i++)
+                if (pickups[i].kind == PickupKind.Shard) idx++;
+            pickups.Add(new PickupDef(PickupKind.Shard, idx, x, y));
+        }
+
         public LevelDef StartAt(float x, float y)
         {
             start = new Vector2(x, y);
@@ -341,6 +356,16 @@ namespace WarHeroes
             goalX = x;
             goalY = y;
             hasGoal = true;
+            return this;
+        }
+
+        /// <summary>设置本关的精英守将（血量约 3 倍，专属名字条）。</summary>
+        public LevelDef Elite(EnemyType type, float x, float y, string name)
+        {
+            eliteBoss = true;
+            eliteType = type;
+            elitePos = new Vector2(x, y);
+            eliteName = name;
             return this;
         }
 

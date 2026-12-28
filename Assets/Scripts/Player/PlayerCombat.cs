@@ -26,6 +26,7 @@ namespace WarHeroes
         private float overheatTimer;
         private bool chargeSuppressed;
         private float warnTimer;
+        private float freeFireTimer;
 
         private float nextFire;
         private float reloadTimer;
@@ -88,6 +89,7 @@ namespace WarHeroes
             compute = ComputeMax;
             Overheated = false;
             overheatTimer = 0f;
+            freeFireTimer = 0f;
         }
 
         public void UnlockWeapon(int index, bool switchTo)
@@ -120,6 +122,26 @@ namespace WarHeroes
             chargeSuppressed = value;
         }
 
+        /// <summary>开火免算力窗口（断点预判）。</summary>
+        public bool FreeFire { get { return freeFireTimer > 0f; } }
+
+        public void BeginFreeFire(float duration)
+        {
+            freeFireTimer = Mathf.Max(freeFireTimer, duration);
+        }
+
+        /// <summary>回复算力（数据虹吸等技能）。</summary>
+        public void AddCompute(float amount)
+        {
+            compute = Mathf.Min(ComputeMax, compute + Mathf.Max(0f, amount));
+            if (Overheated && compute >= RestartCompute)
+            {
+                Overheated = false;
+                overheatTimer = 0f;
+                idleTimer = RegenDelay;
+            }
+        }
+
         void Update()
         {
             if (weapons == null || controller == null || controller.Dead) return;
@@ -128,6 +150,7 @@ namespace WarHeroes
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
 
+            if (freeFireTimer > 0f) freeFireTimer -= dt;
             UpdateCompute(dt);
 
             // 切换武器
@@ -218,14 +241,17 @@ namespace WarHeroes
                 return;
             }
 
-            if (compute < w.computeCost)
+            // 断点预判期间不扣算力
+            float cost = freeFireTimer > 0f ? 0f : w.computeCost;
+
+            if (compute < cost)
             {
                 StartOverheat();
                 return;
             }
 
             mag[CurrentIndex]--;
-            compute = Mathf.Max(0f, compute - w.computeCost);
+            compute = Mathf.Max(0f, compute - cost);
             idleTimer = 0f;
             nextFire = Time.time + w.fireInterval;
 
@@ -244,7 +270,7 @@ namespace WarHeroes
             controller.PlayRecoil();
             if (CameraRig.I != null) CameraRig.I.Shake(w.explosive ? 0.18f : 0.05f);
 
-            if (compute <= 0f) StartOverheat();
+            if (cost > 0f && compute <= 0f) StartOverheat();
             else if (mag[CurrentIndex] <= 0) StartReload();
         }
 

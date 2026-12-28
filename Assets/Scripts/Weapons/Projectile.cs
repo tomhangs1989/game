@@ -191,6 +191,19 @@ namespace WarHeroes
             active.Clear();
         }
 
+        /// <summary>清空场上所有敌方弹丸（壁垒弹反技能）。</summary>
+        public void ClearEnemy()
+        {
+            for (int i = 0; i < active.Count; i++)
+            {
+                var p = active[i];
+                if (p == null || !p.Active || p.team != Team.Enemy) continue;
+                Fx.Impact(p.transform.position, p.color);
+                p.Despawn();
+            }
+            active.Clear();
+        }
+
         /// <summary>敌人简易射击：朝目标方向发射。</summary>
         public void EnemyShot(Vector2 from, Vector2 target, float speed, float damage, Color color, float size = 0.28f)
         {

@@ -63,12 +63,20 @@ namespace WarHeroes
             l.Enemy(EnemyType.Sentry, 82f, 2.9f);
             l.Enemy(EnemyType.Bulwark, 64f, 3.0f);
 
+            // 精英守将：击破后才能开启终点通道
+            l.Elite(EnemyType.Sentry, 77f, 2.9f, "巡守 · 外环哨将");
+
             l.Checkpoint(46f, 2.05f);
             l.Checkpoint(72f, 2.05f);
 
             l.WeaponPickup(WeaponFactory.Shuttle, 32f, 2.3f);
             l.HealthPickup(60f, 2.3f);
             l.AmmoPickup(74f, 2.3f);
+
+            // 记忆碎片 ×3：平台上方 / 管道内 / 高台
+            l.MemoryShard(12f, 4.9f);
+            l.MemoryShard(32f, 2.6f);
+            l.MemoryShard(72f, 4.7f);
 
             l.Goal(92f, 2f);
             return l;
@@ -109,11 +117,19 @@ namespace WarHeroes
             l.Enemy(EnemyType.Sentry, 56f, 2.9f);
             l.Enemy(EnemyType.Sentry, 88f, 2.9f);
 
+            // 精英守将
+            l.Elite(EnemyType.Bulwark, 96f, 3.0f, "坼壁 · 校验守将");
+
             l.Checkpoint(32f, 2.05f);
             l.Checkpoint(86f, 2.05f);
 
             l.AmmoPickup(50f, 2.3f);
             l.HealthPickup(74f, 2.3f);
+
+            // 记忆碎片 ×3
+            l.MemoryShard(16f, 4.9f);
+            l.MemoryShard(60f, 2.6f);
+            l.MemoryShard(96f, 5.3f);
 
             l.Goal(108f, 2f);
             return l;
@@ -160,12 +176,20 @@ namespace WarHeroes
             l.Enemy(EnemyType.Cluster, 84f, 6.5f);
             l.Enemy(EnemyType.Cluster, 112f, 7f);
 
+            // 精英守将
+            l.Elite(EnemyType.Cannon, 104f, 2.4f, "鸣霆 · 协议守将");
+
             l.Checkpoint(36f, 2.05f);
             l.Checkpoint(88f, 2.05f);
 
             l.WeaponPickup(WeaponFactory.Resonator, 72f, 2.3f);
             l.HealthPickup(42f, 2.3f);
             l.AmmoPickup(90f, 2.3f);
+
+            // 记忆碎片 ×3
+            l.MemoryShard(16f, 4.9f);
+            l.MemoryShard(72f, 2.6f);
+            l.MemoryShard(96f, 6.9f);
 
             l.Goal(120f, 2f);
             return l;
@@ -193,6 +217,11 @@ namespace WarHeroes
             l.Enemy(EnemyType.Linked, 20f, 5.0f);
             l.Enemy(EnemyType.Linked, 34f, 5.5f);
             l.Enemy(EnemyType.Bulwark, 27f, 3.0f);
+
+            // 记忆碎片 ×3：必须在清理防线后爬到高台/钻进管道
+            l.MemoryShard(13f, 5.0f);
+            l.MemoryShard(29f, 6.8f);
+            l.MemoryShard(50f, 2.6f);
 
             l.hasGoal = false;
             l.coreArea = true;

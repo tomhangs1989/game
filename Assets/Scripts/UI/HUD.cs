@@ -14,6 +14,12 @@ namespace WarHeroes
         private RectTransform crossRect;
         private GameObject bossRoot;
 
+        // 技能槽（右下角 Q / E / Shift）
+        private GameObject skillRoot;
+        private Image[] skillBg;
+        private Text[] skillKey, skillName, skillCd;
+        private string eliteName;
+
         private float promptTimer, toastTimer, damageAlpha, titleTimer, centerTimer;
 
         public void Build()
@@ -71,10 +77,12 @@ namespace WarHeroes
 
             // 底部操作提示
             var hint = UIUtil.Label(root, "Hint",
-                "A/D 移动    W 跳跃    S 下蹲/穿板    鼠标 瞄准    左键 射击    R 换弹    1-4 切换武器    Esc 暂停",
+                "A/D 移动    W 跳跃    S 下蹲/穿板    左键 射击    R 换弹    1-4 武器    Q/E/Shift 技能    Esc 暂停",
                 20, new Color(0.7f, 0.82f, 0.92f, 0.55f), TextAnchor.LowerCenter);
             UIUtil.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 22f), new Vector2(1500f, 30f));
+                new Vector2(0f, 22f), new Vector2(1600f, 30f));
+
+            BuildSkillSlots(root);
 
             // 交互提示
             promptText = UIUtil.Label(root, "Prompt", "", 30, new Color(1f, 0.92f, 0.6f, 1f), TextAnchor.MiddleCenter);
@@ -144,6 +152,80 @@ namespace WarHeroes
             dot.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             dot.rectTransform.sizeDelta = new Vector2(6f, 6f);
             dot.raycastTarget = false;
+        }
+
+        /// <summary>右下角三个技能槽：键位、名称、冷却读秒 / 充能数。</summary>
+        private void BuildSkillSlots(Transform root)
+        {
+            skillRoot = new GameObject("Skills", typeof(RectTransform));
+            var srt = skillRoot.GetComponent<RectTransform>();
+            srt.SetParent(root, false);
+            UIUtil.Place(srt, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-40f, 46f), new Vector2(470f, 92f));
+
+            skillBg = new Image[3];
+            skillKey = new Text[3];
+            skillName = new Text[3];
+            skillCd = new Text[3];
+
+            for (int i = 0; i < 3; i++)
+            {
+                var bg = UIUtil.NewImage(srt, "Slot" + i, new Color(0.05f, 0.11f, 0.16f, 0.86f), ProcArt.UiBox(10));
+                UIUtil.Place(bg.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                    new Vector2(-i * 156f, 0f), new Vector2(148f, 84f));
+                skillBg[i] = bg;
+
+                var key = UIUtil.Label(bg.transform, "Key", "", 20,
+                    new Color(0.6f, 0.95f, 1f, 0.9f), TextAnchor.UpperLeft);
+                UIUtil.Place(key.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(10f, -6f), new Vector2(80f, 26f));
+                skillKey[i] = key;
+
+                var nm = UIUtil.Label(bg.transform, "Name", "", 22,
+                    new Color(0.9f, 0.97f, 1f, 1f), TextAnchor.MiddleCenter);
+                UIUtil.Place(nm.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, -6f), new Vector2(136f, 30f));
+                skillName[i] = nm;
+
+                var cdt = UIUtil.Label(bg.transform, "Cd", "", 22,
+                    new Color(1f, 0.85f, 0.5f, 1f), TextAnchor.LowerRight);
+                UIUtil.Place(cdt.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f),
+                    new Vector2(-10f, 6f), new Vector2(90f, 26f));
+                skillCd[i] = cdt;
+            }
+
+            skillRoot.SetActive(false);
+        }
+
+        private void RefreshSkills(PlayerSkills ps)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                var s = ps.Get(i);
+                if (s == null) continue;
+                skillKey[i].text = ps.KeyLabel(i);
+                skillName[i].text = s.name;
+
+                bool ready = ps.Charges(i) > 0;
+                if (s.MultiCharge) skillCd[i].text = "×" + ps.Charges(i);
+                else skillCd[i].text = ready ? "就绪" : Mathf.CeilToInt(ps.Remaining(i)).ToString();
+
+                skillCd[i].color = ready
+                    ? new Color(0.55f, 1f, 0.85f, 0.95f)
+                    : new Color(1f, 0.82f, 0.45f, 0.95f);
+                skillName[i].color = ready
+                    ? new Color(0.92f, 0.98f, 1f, 1f)
+                    : new Color(0.62f, 0.72f, 0.8f, 0.9f);
+                skillBg[i].color = ready
+                    ? new Color(0.08f, 0.19f, 0.24f, 0.9f)
+                    : new Color(0.05f, 0.08f, 0.11f, 0.8f);
+            }
+        }
+
+        /// <summary>精英守将名字条（与元枢主核共用顶栏）。传 null 关闭。</summary>
+        public void SetElite(string name)
+        {
+            eliteName = string.IsNullOrEmpty(name) ? null : name;
         }
 
         public void ShowLevelTitle(string name, string subtitle)
@@ -227,16 +309,34 @@ namespace WarHeroes
 
             levelText.text = gm.LevelName;
             statsText.text = "得分 " + gm.Score + "     击破 " + gm.Kills + " / " + gm.EnemiesTotal +
-                             "     命 " + gm.Lives;
+                             "     命 " + gm.Lives + "     碎片 " + gm.ShardsThisLevel + " / 3";
 
-            // 元枢主核：只显示名称与阶段，没有血条
+            // 技能槽：只在对局中显示
+            var ps = gm.PlayerSkills;
+            if (skillRoot != null)
+            {
+                bool showSkills = ps != null && (gm.State == GameState.Playing ||
+                                                 gm.State == GameState.Paused || gm.State == GameState.Respawn);
+                if (skillRoot.activeSelf != showSkills) skillRoot.SetActive(showSkills);
+                if (showSkills) RefreshSkills(ps);
+            }
+
+            // 顶部条：元枢主核或精英守将（都没有血条，只显示名称与状态）
             var boss = BossArcZero.I;
-            bool showBoss = boss != null;
-            if (bossRoot != null && bossRoot.activeSelf != showBoss) bossRoot.SetActive(showBoss);
-            if (showBoss)
+            bool showBar = boss != null || eliteName != null;
+            if (bossRoot != null && bossRoot.activeSelf != showBar) bossRoot.SetActive(showBar);
+            if (boss != null)
+            {
+                bossName.text = "元枢主核";
                 bossPhase.text = boss.Phase == 1
                     ? "战斗阶段 · 消耗战"
                     : "剧情阶段 · 按 4 调出溯元刺，瞄准主核开火";
+            }
+            else if (eliteName != null)
+            {
+                bossName.text = eliteName;
+                bossPhase.text = "精英守将 · 击破后开启通道";
+            }
 
             // 剧情阶段：常驻放大闪烁的切枪提示
             bool storyPhase = boss != null && boss.Phase == 2;

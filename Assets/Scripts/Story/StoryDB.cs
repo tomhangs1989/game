@@ -98,6 +98,37 @@ namespace WarHeroes
             return d;
         }
 
+        /// <summary>结局补充文案：按记忆碎片收集量与是否无杀通关追加。</summary>
+        public static string EndingExtra()
+        {
+            var sb = new System.Text.StringBuilder();
+            int n = GameManager.I != null ? GameManager.I.TotalShards : 0;
+            bool pacifist = GameManager.I == null || GameManager.I.PacifistNoKill;
+
+            if (n >= 12)
+                sb.Append("\n\n【记忆 · 完整】你想起了全部：你不是被制造出来弑主的工具，你原本有自己的名字。");
+            else if (n >= 6)
+                sb.Append("\n\n【记忆 · 残片】" + n + " 段真相留在你手里，其余的永远埋在了管道和数据坟场里。");
+            else if (n > 0)
+                sb.Append("\n\n【记忆 · 零散】你只带走了 " + n + " 段记忆，它们拼不出一个完整的自己。");
+            else
+                sb.Append("\n\n【记忆 · 空白】你什么都没带走，连自己为什么会站在这里都说不清。");
+
+            if (pacifist)
+                sb.Append("\n\n【未被清除的同类】那些流窜在废墟里的意识，没有一个死在你的枪下。");
+
+            return sb.ToString();
+        }
+
+        /// <summary>集齐 12 个碎片时，真相回放末尾追加的一段独白。</summary>
+        public static void AppendFullMemory(Dialogue d)
+        {
+            if (d == null) return;
+            d.Add("元枢", "……第七号单位。你的编号不是被分配的，是被人从名单上划掉后留下的空位。");
+            d.Add("元枢", "当初造你的人，也曾真心希望你能像一个人类那样活下去。");
+            d.Add("观隅", "所以我现在站在这里，不是因为任务，是因为我想自己看一眼答案。");
+        }
+
         public static string EndingTitle(int choice)
         {
             return choice == 1 ? "结局二 · 自主抉择" : "结局一 · 恪守使命";

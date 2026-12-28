@@ -20,6 +20,11 @@ namespace WarHeroes
         public static bool Slot3 { get { return Input.GetKeyDown(KeyCode.Alpha3); } }
         public static bool Slot4 { get { return Input.GetKeyDown(KeyCode.Alpha4); } }
 
+        // 角色技能：Q / E / Shift
+        public static bool Skill1 { get { return Input.GetKeyDown(KeyCode.Q); } }
+        public static bool Skill2 { get { return Input.GetKeyDown(KeyCode.E); } }
+        public static bool Skill3 { get { return Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.RightShift); } }
+
         public static float Horizontal { get { return (Right ? 1f : 0f) - (Left ? 1f : 0f); } }
     }
 }

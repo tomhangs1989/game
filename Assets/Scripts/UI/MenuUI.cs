@@ -9,10 +9,16 @@ namespace WarHeroes
     public class MenuUI : MonoBehaviour
     {
         private Canvas canvas;
-        private GameObject mainPanel, pausePanel, settingsPanel, choicePanel, endingPanel, introPanel;
+        private GameObject mainPanel, pausePanel, settingsPanel, choicePanel, endingPanel, introPanel, characterPanel;
 
         private Text continueLabel;
         private Button continueButton;
+        private Button difficultyButton;
+        private Text difficultyLabel;
+        private Button characterButton;
+        private Text characterLabel;
+        private Button[] charCards;
+        private Text charHint;
         private Text volumeValue, shakeValue, fullscreenValue;
         private Text endingTitle, endingBody;
         private Text[] introLines;
@@ -27,6 +33,7 @@ namespace WarHeroes
 
             BuildIntro();
             BuildMain();
+            BuildCharacter();
             BuildPause();
             BuildSettings();
             BuildChoice();
@@ -153,17 +160,84 @@ namespace WarHeroes
             UIUtil.Place(tag.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 new Vector2(0f, 105f), new Vector2(1500f, 40f));
 
-            MenuButton(mainPanel.transform, "开始新游戏", 10f, 30, OnNewGame);
-            continueButton = MenuButton(mainPanel.transform, "继续游戏", -72f, 30, OnContinue);
+            MenuButton(mainPanel.transform, "开始新游戏", 30f, 30, OnNewGame);
+            continueButton = MenuButton(mainPanel.transform, "继续游戏", -46f, 30, OnContinue);
             continueLabel = continueButton.GetComponentInChildren<Text>();
-            MenuButton(mainPanel.transform, "设置", -154f, 30, OnSettingsFromMain);
-            MenuButton(mainPanel.transform, "退出游戏", -236f, 30, OnQuit);
+
+            characterButton = MenuButton(mainPanel.transform, "特工：观隅", -122f, 26, OnOpenCharacter);
+            characterLabel = characterButton.GetComponentInChildren<Text>();
+
+            difficultyButton = MenuButton(mainPanel.transform, "难度：标准", -198f, 26, OnCycleDifficulty);
+            difficultyLabel = difficultyButton.GetComponentInChildren<Text>();
+
+            MenuButton(mainPanel.transform, "设置", -274f, 28, OnSettingsFromMain);
+            MenuButton(mainPanel.transform, "退出游戏", -350f, 28, OnQuit);
 
             var footer = UIUtil.Label(mainPanel.transform, "Footer",
                 "第 15 组 · 虚拟现实与游戏开发 · Unity 2022.3 LTS", 20,
                 new Color(0.55f, 0.65f, 0.75f, 0.7f), TextAnchor.LowerCenter);
             UIUtil.Place(footer.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 34f), new Vector2(1200f, 30f));
+        }
+
+        // ---------------------------------------------------------------- 选人
+
+        private void BuildCharacter()
+        {
+            characterPanel = FullScreenPanel("Character", new Color(0.008f, 0.014f, 0.024f, 0.97f), true);
+
+            var title = UIUtil.Label(characterPanel.transform, "Title", "选择特工", 64,
+                new Color(0.75f, 0.95f, 1f, 1f), TextAnchor.MiddleCenter);
+            UIUtil.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -70f), new Vector2(1200f, 80f));
+
+            charHint = UIUtil.Label(characterPanel.transform, "Hint", "", 24,
+                new Color(0.62f, 0.74f, 0.86f, 0.9f), TextAnchor.MiddleCenter);
+            UIUtil.Place(charHint.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -136f), new Vector2(1400f, 36f));
+
+            charCards = new Button[CharacterData.Count];
+            for (int i = 0; i < CharacterData.Count; i++)
+            {
+                int index = i;
+                var ch = CharacterData.Get(i);
+                var card = UIUtil.NewButton(characterPanel.transform, "Card" + i, "",
+                    new Color(0.06f, 0.11f, 0.16f, 0.96f), Color.white, 20,
+                    delegate { OnPickCharacter(index); });
+                UIUtil.Place(card.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f), new Vector2((i - 1.5f) * 374f, -28f), new Vector2(350f, 522f));
+                charCards[i] = card;
+
+                var name = UIUtil.Label(card.transform, "Name", ch.name, 40, ch.accent,
+                    TextAnchor.MiddleCenter);
+                UIUtil.Place(name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -14f), new Vector2(300f, 52f));
+
+                var role = UIUtil.Label(card.transform, "Role", ch.role + " · " + ch.tagline, 19,
+                    new Color(0.7f, 0.85f, 0.95f, 0.95f), TextAnchor.MiddleCenter);
+                UIUtil.Place(role.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -68f), new Vector2(326f, 26f));
+
+                var stat = UIUtil.Label(card.transform, "Stat",
+                    "生命 " + ch.health.ToString("0") + " · 移速 " + Mathf.RoundToInt(ch.speedMul * 100f) + "%",
+                    18, new Color(0.6f, 0.72f, 0.82f, 0.9f), TextAnchor.MiddleCenter);
+                UIUtil.Place(stat.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -96f), new Vector2(326f, 24f));
+
+                string body = "Q  " + ch.q.name + "\n" + ch.q.desc + "\n\n" +
+                              "E  " + ch.e.name + "\n" + ch.e.desc + "\n\n" +
+                              "Shift  " + ch.shift.name + "\n" + ch.shift.desc;
+                var list = UIUtil.Label(card.transform, "Skills", body, 17,
+                    new Color(0.82f, 0.9f, 0.98f, 0.95f), TextAnchor.UpperLeft);
+                UIUtil.Place(list.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                    new Vector2(0f, -128f), new Vector2(310f, 372f));
+                list.lineSpacing = 1.25f;
+            }
+
+            var back = UIUtil.NewButton(characterPanel.transform, "Back", "返回主菜单",
+                new Color(0.12f, 0.24f, 0.3f, 1f), new Color(0.85f, 0.97f, 1f, 1f), 26, OnCharacterBack);
+            UIUtil.Place(back.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 52f), new Vector2(320f, 58f));
         }
 
         // ---------------------------------------------------------------- 暂停
@@ -203,7 +277,7 @@ namespace WarHeroes
                 new Vector2(0f, -130f), new Vector2(420f, 64f));
 
             var hint = UIUtil.Label(board.transform, "Hint",
-                "A/D 移动    W 跳跃    S 下蹲/穿板    鼠标瞄准    左键 射击\nR 换弹    1-4 切换武器    Esc 暂停",
+                "A/D 移动    W 跳跃    S 下蹲/穿板    鼠标瞄准    左键 射击\nR 换弹    1-4 切换武器    Q/E/Shift 技能    Esc 暂停",
                 20, new Color(0.6f, 0.72f, 0.82f, 0.8f), TextAnchor.MiddleCenter);
             UIUtil.Place(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 34f), new Vector2(540f, 70f));
@@ -350,6 +424,7 @@ namespace WarHeroes
             choicePanel.SetActive(false);
             endingPanel.SetActive(false);
             introPanel.SetActive(false);
+            characterPanel.SetActive(false);
         }
 
         public void ShowMainMenu()
@@ -377,7 +452,7 @@ namespace WarHeroes
             HideAll();
             endingPanel.SetActive(true);
             endingTitle.text = StoryDB.EndingTitle(choice);
-            endingBody.text = StoryDB.EndingText(choice);
+            endingBody.text = StoryDB.EndingText(choice) + StoryDB.EndingExtra();
         }
 
         private void RefreshContinue()
@@ -404,6 +479,11 @@ namespace WarHeroes
                 shakeValue.text = SaveSystem.Data.screenShake ? "开" : "关";
             if (fullscreenValue != null)
                 fullscreenValue.text = Screen.fullScreen ? "开" : "关";
+            if (difficultyLabel != null)
+                difficultyLabel.text = "难度：" + DifficultyName(SaveSystem.Data.difficulty);
+            if (characterLabel != null)
+                characterLabel.text = "特工：" + CharacterData.Get(SaveSystem.Data.character).name;
+            RefreshCharacterCards();
         }
 
         // ---------------------------------------------------------------- 按钮回调
@@ -427,6 +507,48 @@ namespace WarHeroes
             HideAll();
             settingsPanel.SetActive(true);
             RefreshSettingsValues();
+        }
+
+        // ---------------------------------------------------------------- 选人回调
+
+        private void OnOpenCharacter()
+        {
+            Sfx.PlayUi();
+            HideAll();
+            characterPanel.SetActive(true);
+            RefreshCharacterCards();
+        }
+
+        private void OnCharacterBack()
+        {
+            Sfx.PlayUi();
+            SaveSystem.Save();
+            ShowMainMenu();
+        }
+
+        private void OnPickCharacter(int index)
+        {
+            SaveSystem.Data.character = index;
+            SaveSystem.Save();
+            Sfx.PlayUi();
+            RefreshCharacterCards();
+        }
+
+        private void RefreshCharacterCards()
+        {
+            if (charCards == null) return;
+            int sel = SaveSystem.Data.character;
+            for (int i = 0; i < charCards.Length; i++)
+            {
+                if (charCards[i] == null) continue;
+                var img = charCards[i].targetGraphic as Image;
+                if (img == null) continue;
+                img.color = i == sel
+                    ? new Color(0.11f, 0.28f, 0.36f, 0.98f)
+                    : new Color(0.06f, 0.11f, 0.16f, 0.96f);
+            }
+            if (charHint != null)
+                charHint.text = "当前特工：" + CharacterData.Get(sel).name + " · 点击卡片切换 · Q / E / Shift 施放技能";
         }
 
         private void OnSettingsFromPause()
@@ -492,6 +614,21 @@ namespace WarHeroes
             SaveSystem.Data.screenShake = !SaveSystem.Data.screenShake;
             Sfx.PlayUi();
             RefreshSettingsValues();
+        }
+
+        /// <summary>难度循环：简单 3 条命 / 标准 2 条 / 硬核 1 条，敌人强度同步变化。</summary>
+        private void OnCycleDifficulty()
+        {
+            SaveSystem.Data.difficulty = (SaveSystem.Data.difficulty + 1) % 3;
+            EnemyTuning.SetDifficulty(SaveSystem.Data.difficulty);
+            SaveSystem.Save();
+            Sfx.PlayUi();
+            RefreshSettingsValues();
+        }
+
+        public static string DifficultyName(int d)
+        {
+            return d == 0 ? "简单" : (d == 2 ? "硬核" : "标准");
         }
 
         private void OnToggleFullscreen()

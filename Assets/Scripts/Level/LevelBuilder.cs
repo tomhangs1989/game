@@ -4,7 +4,7 @@ namespace WarHeroes
 {
     public static class LevelBuilder
     {
-        public static void Build(LevelDef def, Transform root)
+        public static EliteBoss Build(LevelDef def, Transform root)
         {
             BuildTerrain(def, root);
 
@@ -13,6 +13,10 @@ namespace WarHeroes
                 var s = def.spawns[i];
                 EnemyFactory.Create(s.type, new Vector3(s.x, s.y, 0f), root);
             }
+
+            EliteBoss elite = null;
+            if (def.eliteBoss)
+                elite = CreateElite(def, root);
 
             for (int i = 0; i < def.checkpoints.Count; i++)
                 CreateCheckpoint(def.checkpoints[i], i, root);
@@ -30,6 +34,28 @@ namespace WarHeroes
                 CreateLaser(def.lasers[i], root);
 
             if (def.hasGoal) CreateGoal(def.goalX, def.goalY, root);
+
+            return elite;
+        }
+
+        /// <summary>生成精英守将：放大体型、血量约 3 倍、挂名字条。</summary>
+        private static EliteBoss CreateElite(LevelDef def, Transform root)
+        {
+            var e = EnemyFactory.Create(def.eliteType, new Vector3(def.elitePos.x, def.elitePos.y, 0f), root);
+            if (e == null) return null;
+
+            if (e.health != null) e.health.Setup(e.health.max * 3f);
+            e.transform.localScale = Vector3.one * 1.35f;
+            e.contactRange *= 1.3f;
+            e.scoreValue *= 4;
+
+            // 歧变核絮、联核这类本来就有血条的，不重复挂
+            if (e.GetComponentInChildren<EnemyHealthBar>() == null)
+                EnemyHealthBar.Attach(e.health, 2.4f);
+
+            var elite = e.gameObject.AddComponent<EliteBoss>();
+            elite.Setup(e, string.IsNullOrEmpty(def.eliteName) ? "精英守将" : def.eliteName);
+            return elite;
         }
 
         private static void BuildTerrain(LevelDef def, Transform root)
@@ -148,9 +174,23 @@ namespace WarHeroes
             go.transform.SetParent(root, false);
             go.transform.position = new Vector3(def.x, def.y, 0f);
 
+            bool shard = def.kind == PickupKind.Shard;
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = ProcArt.Crate();
+            sr.sprite = shard ? ProcArt.Circle(16, Color.white) : ProcArt.Crate();
+            sr.color = shard ? new Color(0.82f, 0.66f, 1f, 1f) : Color.white;
             sr.sortingOrder = Order.Pickup;
+
+            if (shard)
+            {
+                // 记忆碎片：紫色光点 + 光晕，和补给箱区分开
+                go.transform.localScale = new Vector3(0.7f, 0.7f, 1f);
+                var halo = new GameObject("Halo");
+                halo.transform.SetParent(go.transform, false);
+                var hsr = halo.AddComponent<SpriteRenderer>();
+                hsr.sprite = ProcArt.Glow(64);
+                hsr.color = new Color(0.72f, 0.55f, 1f, 0.5f);
+                hsr.sortingOrder = Order.Pickup - 1;
+            }
 
             var iconGo = new GameObject("Icon");
             iconGo.transform.SetParent(go.transform, false);
@@ -159,11 +199,13 @@ namespace WarHeroes
             var icon = iconGo.AddComponent<SpriteRenderer>();
             icon.sprite = ProcArt.Circle(16, Color.white);
             icon.sortingOrder = Order.Pickup + 1;
-            icon.color = def.kind == PickupKind.Health
-                ? new Color(0.4f, 1f, 0.55f, 1f)
-                : (def.kind == PickupKind.Ammo
-                    ? new Color(1f, 0.85f, 0.35f, 1f)
-                    : new Color(0.45f, 0.85f, 1f, 1f));
+            icon.color = def.kind == PickupKind.Shard
+                ? new Color(0.85f, 0.72f, 1f, 1f)
+                : (def.kind == PickupKind.Health
+                    ? new Color(0.4f, 1f, 0.55f, 1f)
+                    : (def.kind == PickupKind.Ammo
+                        ? new Color(1f, 0.85f, 0.35f, 1f)
+                        : new Color(0.45f, 0.85f, 1f, 1f)));
 
             var item = go.AddComponent<PickupItem>();
             item.Setup(def.kind, def.weaponIndex, sr, icon);
